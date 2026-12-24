@@ -36,12 +36,21 @@ function App() {
   }, [token]);
 
   const act = async (p: Promise<any>, done = '') => { try { await p; setNote(done); load(); } catch {} };
+  const notify = (title: string) => { try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title); } catch {} };
+  const askNotify = () => { try { if ('Notification' in window) Notification.requestPermission(); } catch {} };
+  const getId = () => {
+    const add = (at: object = {}) => act(api('/devices', { name: 'This device', ...at }), 'Your ID is ready.');
+    if (!navigator.geolocation) return add();
+    navigator.geolocation.getCurrentPosition(p => add({ lat: Math.round(p.coords.latitude * 10) / 10, lng: Math.round(p.coords.longitude * 10) / 10 }), () => add());
+  };
+  const waiting = data?.requests[0];
+  useEffect(() => { if (waiting) notify(`${waiting.full_name} wants to connect`); }, [waiting?.id]);
   const form = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
 
   if (!token) return (
     <main className="welcome">
       <Globe devices={[]} onPick={() => {}} />
-      <form className="card" onSubmit={async e => { const f = form(e); try { save((await api(join ? '/register' : '/login', f)).token); } catch {} }}>
+      <form className="card" onSubmit={async e => { const f = form(e); if (join) askNotify(); try { save((await api(join ? '/register' : '/login', f)).token); if (join) { setNote('Account created. Welcome to RemoteLink! Get your ID to start.'); notify('Welcome to RemoteLink'); } } catch {} }}>
         <h1>RemoteLink</h1><p>Connect. Assist. Resolve. See someone’s screen, with their permission, and fix it together.</p>
         {join && <label>Full name<input name="name" autoComplete="name" required /></label>}
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>
@@ -67,6 +76,11 @@ function App() {
       <Globe devices={data.devices} onPick={() => setPanel('devices')} />
       <section className="card panel">
         {panel === 'connect' && <form onSubmit={e => { const f = form(e); act(api('/requests', f), 'Request sent. Waiting for them to accept.'); }}>
+          <div className="myid">{data.devices[0]
+            ? <><span>Your ID. Share it with your helper.</span><b className="code">{nine(data.devices[0].device_code)}</b>
+              <button type="button" onClick={() => { navigator.clipboard.writeText(data.devices[0].device_code); setNote('ID copied.'); }}>Copy ID</button></>
+            : <><span>Need help? Create an ID for this device. Allowing location puts it on the globe.</span>
+              <button type="button" className="primary" onClick={getId}>Get my ID</button></>}</div>
           <h1>Who are you helping?</h1>
           <label>Their 9-digit device ID<input name="code" inputMode="numeric" placeholder="123 456 789" required /></label>
           <button className="primary">Send request</button></form>}

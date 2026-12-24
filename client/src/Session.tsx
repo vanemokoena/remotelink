@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 
+const env = (import.meta as any).env;
+const ice: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' },
+  ...(env.VITE_TURN_URL ? [{ urls: env.VITE_TURN_URL.split(','), username: env.VITE_TURN_USER, credential: env.VITE_TURN_PASS }] : [])];
+
 export default function Session({ s, me, socket, api }: { s: any; me: any; socket: Socket; api: (p: string, body?: any) => Promise<any> }) {
   const host = s.host_id === me.id, other = host ? s.guest_name : s.host_name;
   const video = useRef<HTMLVideoElement>(null), pc = useRef<RTCPeerConnection>(), stream = useRef<MediaStream>();
@@ -12,7 +16,7 @@ export default function Session({ s, me, socket, api }: { s: any; me: any; socke
 
   const peer = () => {
     pc.current?.close();
-    const p = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    const p = new RTCPeerConnection({ iceServers: ice });
     p.onicecandidate = e => e.candidate && send({ candidate: e.candidate });
     p.onconnectionstatechange = () => setStatus(`Screen link: ${p.connectionState}`);
     p.ontrack = e => { video.current!.srcObject = e.streams[0]; };
@@ -32,7 +36,7 @@ export default function Session({ s, me, socket, api }: { s: any; me: any; socke
   const share = async () => {
     if (!navigator.mediaDevices?.getDisplayMedia) return setStatus('This browser cannot share its screen. Use a desktop browser.');
     try {
-      stream.current = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      stream.current = await navigator.mediaDevices.getDisplayMedia({ video: true, selfBrowserSurface: 'exclude' } as any);
       video.current!.srcObject = stream.current;
       stream.current.getVideoTracks()[0].onended = () => { stop(); send({ stopped: true }); setStatus('You stopped sharing.'); };
       setSharing(true); await offer();
@@ -67,7 +71,8 @@ export default function Session({ s, me, socket, api }: { s: any; me: any; socke
     <main className="session">
       <section className="stage">
         <header><h1>{host ? `Sharing with ${other}` : `Helping ${other}`}</h1><p>{s.host_name} is the host, {s.guest_name} is the helper.</p><p role="status">{status}</p></header>
-        <video ref={video} autoPlay playsInline muted aria-label="Shared screen" />
+        {host && <div className={sharing ? 'beacon on' : 'beacon'}><i /><p>{sharing ? `${other} can see your screen. Switch to the window you need help with.` : 'Your screen is private.'}</p></div>}
+        <video hidden={host} ref={video} autoPlay playsInline muted aria-label="Shared screen" />
         <div className="row">
           {host && (sharing
             ? <button onClick={() => { stop(); send({ stopped: true }); setStatus('You stopped sharing.'); }}>Stop sharing</button>

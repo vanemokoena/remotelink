@@ -21,3 +21,14 @@ nav button{border-radius:99px}nav [aria-current]{background:var(--blue);color:#0
 .chat li.me{background:var(--slate);margin:.4rem 0 .4rem 2rem}small{display:block;opacity:.8}.chat form{display:flex;gap:.5rem}.loading{padding:2rem}
 @media(max-width:800px){.welcome,.home,.session{grid-template-columns:1fr;height:auto}.globe{max-height:50vh}video{min-height:40vh}.chat{height:60vh}}
 @media(max-width:520px){nav{width:calc(100% - 1rem);justify-content:space-between;overflow-x:auto}nav button{padding:.4rem .5rem;font-size:.8rem}}
+
+body{background:radial-gradient(1px 1px at 20% 30%,#fff8,#0000),radial-gradient(1px 1px at 70% 65%,#fff6,#0000),radial-gradient(circle at 35% 45%,#1d3a5f,#10151d 70%);background-size:170px 170px,230px 230px,100% 100%;min-height:100dvh}
+.globe{filter:drop-shadow(0 0 30px #6cb2ff66)}.arc{fill:none;stroke:var(--blue);stroke-width:1.2;stroke-dasharray:6 10;opacity:.6;animation:flow 2s linear infinite}
+.arc.mine{stroke:var(--green);stroke-width:2.5;opacity:1}.hub{fill:var(--green)}@keyframes flow{to{stroke-dashoffset:-32}}
+.card{background:#1b2634cc;border-color:#6cb2ff66;backdrop-filter:blur(10px);box-shadow:0 0 40px #6cb2ff22}
+.myid{display:grid;gap:.5rem;padding:1rem;margin-bottom:1rem;border:1px dashed var(--green);border-radius:14px}
+.note{border-color:var(--green);box-shadow:0 0 24px #2ee59d55;text-align:left}
+video[hidden]{display:none}.beacon{flex:1;display:grid;place-content:center;justify-items:center;gap:2rem;text-align:center;padding:1rem}
+.beacon i{width:90px;height:90px;border-radius:50%;background:var(--slate)}.beacon.on i{background:var(--green);animation:ping 1.6s infinite}
+@keyframes ping{from{box-shadow:0 0 0 0 #2ee59daa}to{box-shadow:0 0 0 50px #2ee59d00}}
+@media(prefers-reduced-motion:reduce){.arc,.beacon.on i{animation:none}}
